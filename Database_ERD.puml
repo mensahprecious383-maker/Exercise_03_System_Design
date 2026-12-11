@@ -1,0 +1,177 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+hide circle
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam defaultFontSize 11
+entity "roles" as roles {
+  * role_id : SMALLINT <<PK>>
+  --
+  * role_name : VARCHAR(30) <<UK>>
+}
+entity "users" as users {
+  * user_id : BIGINT <<PK>>
+  --
+  * email : VARCHAR(150) <<UK>>
+  * password_hash : VARCHAR(255)
+  * full_name : VARCHAR(120)
+  * role_id : SMALLINT <<FK>>
+  * account_status : VARCHAR(15)
+  * failed_login_count : SMALLINT
+    locked_until : TIMESTAMP
+  * created_at : TIMESTAMP
+    last_login_at : TIMESTAMP
+}
+entity "students" as students {
+  * user_id : BIGINT <<PK, FK>>
+  --
+  * student_number : VARCHAR(20) <<UK>>
+  * programme : VARCHAR(100)
+  * level : SMALLINT
+  * enrolment_status : VARCHAR(15)
+}
+entity "departments" as departments {
+  * department_id : SMALLINT <<PK>>
+  --
+  * department_name : VARCHAR(100) <<UK>>
+  * department_code : VARCHAR(10) <<UK>>
+    contact_email : VARCHAR(150)
+  * is_active : BOOLEAN
+}
+entity "staff_profiles" as staff_profiles {
+  * user_id : BIGINT <<PK, FK>>
+  --
+  * staff_number : VARCHAR(20) <<UK>>
+  * department_id : SMALLINT <<FK>>
+}
+entity "service_categories" as service_categories {
+  * category_id : SMALLINT <<PK>>
+  --
+  * department_id : SMALLINT <<FK>>
+  * category_name : VARCHAR(80)
+    description : VARCHAR(255)
+  * target_working_days : SMALLINT
+  * is_active : BOOLEAN
+}
+entity "request_statuses" as request_statuses {
+  * status_id : SMALLINT <<PK>>
+  --
+  * status_name : VARCHAR(30) <<UK>>
+  * is_terminal : BOOLEAN
+  * sort_order : SMALLINT
+}
+entity "status_transitions" as status_transitions {
+  * from_status_id : SMALLINT <<PK, FK>>
+  * to_status_id : SMALLINT <<PK, FK>>
+  * allowed_role_id : SMALLINT <<PK, FK>>
+  --
+}
+entity "service_requests" as service_requests {
+  * request_id : BIGINT <<PK>>
+  --
+  * reference_no : VARCHAR(20) <<UK>>
+  * student_id : BIGINT <<FK>>
+  * category_id : SMALLINT <<FK>>
+  * department_id : SMALLINT <<FK>>
+  * current_status_id : SMALLINT <<FK>>
+  * subject : VARCHAR(120)
+  * description : VARCHAR(2000)
+  * submitted_at : TIMESTAMP
+    due_at : TIMESTAMP
+    resolved_at : TIMESTAMP
+    closed_at : TIMESTAMP
+    outcome : VARCHAR(30)
+    closing_note : VARCHAR(1000)
+}
+entity "request_assignments" as request_assignments {
+  * assignment_id : BIGINT <<PK>>
+  --
+  * request_id : BIGINT <<FK>>
+  * assigned_to : BIGINT <<FK>>
+  * assigned_by : BIGINT <<FK>>
+  * assigned_at : TIMESTAMP
+    ended_at : TIMESTAMP
+    reason : VARCHAR(255)
+}
+entity "status_history" as status_history {
+  * history_id : BIGINT <<PK>>
+  --
+  * request_id : BIGINT <<FK>>
+    from_status_id : SMALLINT <<FK>>
+  * to_status_id : SMALLINT <<FK>>
+  * changed_by : BIGINT <<FK>>
+  * changed_at : TIMESTAMP
+    note : VARCHAR(500)
+}
+entity "request_updates" as request_updates {
+  * update_id : BIGINT <<PK>>
+  --
+  * request_id : BIGINT <<FK>>
+  * author_id : BIGINT <<FK>>
+  * update_type : VARCHAR(15)
+  * body : VARCHAR(2000)
+  * created_at : TIMESTAMP
+}
+entity "attachments" as attachments {
+  * attachment_id : BIGINT <<PK>>
+  --
+  * request_id : BIGINT <<FK>>
+  * uploaded_by : BIGINT <<FK>>
+  * original_name : VARCHAR(255)
+  * stored_name : VARCHAR(100) <<UK>>
+  * mime_type : VARCHAR(50)
+  * size_bytes : INTEGER
+  * uploaded_at : TIMESTAMP
+}
+entity "notifications" as notifications {
+  * notification_id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+    request_id : BIGINT <<FK>>
+  * channel : VARCHAR(10)
+  * message : VARCHAR(500)
+  * delivery_status : VARCHAR(10)
+  * retry_count : SMALLINT
+  * created_at : TIMESTAMP
+    sent_at : TIMESTAMP
+}
+entity "audit_logs" as audit_logs {
+  * audit_id : BIGINT <<PK>>
+  --
+    actor_user_id : BIGINT <<FK>>
+  * action : VARCHAR(40)
+  * entity_type : VARCHAR(30)
+    entity_id : BIGINT
+    old_value : TEXT
+    new_value : TEXT
+    ip_address : VARCHAR(45)
+  * created_at : TIMESTAMP
+}
+roles ||--o{ users : "has role"
+users ||--o| students : "is a"
+users ||--o| staff_profiles : "is a"
+departments ||--o{ staff_profiles : "employs"
+departments ||--o{ service_categories : "offers"
+departments ||--o{ service_requests : "handles"
+students ||--o{ service_requests : "submits"
+service_categories ||--o{ service_requests : "classifies"
+request_statuses ||--o{ service_requests : "current status"
+request_statuses ||--o{ status_transitions : "from / to"
+roles ||--o{ status_transitions : "may make"
+service_requests ||--o{ request_assignments : "assigned through"
+users ||--o{ request_assignments : "assigned to / by"
+service_requests ||--|{ status_history : "records"
+request_statuses ||--o{ status_history : "from / to"
+users ||--o{ status_history : "changed by"
+service_requests ||--o{ request_updates : "has"
+users ||--o{ request_updates : "writes"
+service_requests ||--o{ attachments : "has"
+users ||--o{ attachments : "uploads"
+users ||--o{ notifications : "receives"
+service_requests |o--o{ notifications : "about"
+users |o--o{ audit_logs : "performs"
+@enduml

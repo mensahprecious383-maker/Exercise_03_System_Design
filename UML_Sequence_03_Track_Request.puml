@@ -1,0 +1,63 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 125
+skinparam participantPadding 6
+skinparam responseMessageBelowArrow false
+title Sequence 3: Student tracks a service request
+actor Student
+participant "My Requests Page\n(Web UI)" as UI
+participant "RequestController" as RC
+participant "AuthService" as AU
+participant "RequestService" as RS
+participant "RequestRepository" as RR
+database "Database" as DB
+participant "AuditService" as AUD
+Student -> UI : open My Requests
+activate UI
+UI -> RC : GET /my-requests (session cookie)
+activate RC
+RC -> AU : validateSession(token)
+AU --> RC : userId or SessionInvalid
+alt authentication fails
+  RC --> UI : 401
+  UI --> Student : show login page
+else authenticated Student
+  RC -> RS : listOwnRequests(userId)
+  activate RS
+  RS -> RR : findByStudent(userId)
+  RR -> DB : SELECT own requests with current status
+  DB --> RR : rows
+  RR --> RS : list
+  RS --> RC : list
+  deactivate RS
+  RC --> UI : 200
+  UI --> Student : show requests and statuses
+  Student -> UI : select a request or type a reference number
+  UI -> RC : GET /requests/{reference}
+  RC -> RS : getRequestForStudent(reference, userId)
+  activate RS
+  RS -> RR : findByReference(reference)
+  RR -> DB : SELECT request, status_history, replies
+  DB --> RR : rows
+  RR --> RS : request or none
+  alt not found or belongs to another student
+    RS -> AUD : record(ACCESS_DENIED, reference)
+    RS --> RC : NotFound
+    RC --> UI : 404 request not found
+    UI --> Student : show message (does not reveal that the number exists)
+  else own request
+    RS -> RS : remove internal notes from the result (BR-10)
+    RS --> RC : request, status history, replies
+    RC --> UI : 200
+    UI --> Student : show status, history and replies
+  end
+  deactivate RS
+end
+deactivate RC
+deactivate UI
+
+@enduml

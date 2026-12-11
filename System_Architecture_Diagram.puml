@@ -1,0 +1,70 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
+title SSMS layered (three-tier) architecture
+actor "Student, Officer,\nSupervisor, Administrator,\nAuditor" as USERS
+node "Client device\n(web browser on desktop or 360 px phone)" as CLIENT
+rectangle "Tier 1: Presentation Layer" as L1 {
+  [Responsive Web UI\n(pages, forms, role-based menus)] as UI
+  [Controllers\n(routing, input validation, CSRF checks)] as CTRL
+}
+rectangle "Tier 2: Application (Business Logic) Layer" as L2 {
+  rectangle "Security components" as SEC {
+    [Authentication Service\n(login, lockout, sessions)] as AUTH
+    [Authorisation Service\n(role-based access control)] as AUTHZ
+  }
+  [Request Service] as RSV
+  [Assignment Service] as ASV
+  [Status Transition Policy] as STP
+  [Report Service] as RPT
+  [Administration Service] as ADM
+  [Audit Service] as AUD
+  [Notification Service\n(queue and retry)] as NSV
+}
+rectangle "Data Access Layer" as L3 {
+  [Repositories\n(ORM, parameterised queries)] as REPO
+  [Attachment Store Adapter] as ASA
+}
+rectangle "Tier 3: Database Layer" as L4 {
+  database "Relational database\n(PostgreSQL)" as DB
+  folder "File storage\n(attachments)" as FS
+}
+rectangle "External interfaces" as EXT {
+  [University Email Server (SMTP)] as MAIL
+  [Student Information System\n(future, read-only)] as SIS
+}
+USERS --> CLIENT
+CLIENT --> UI : HTTPS (TLS 1.2+)
+UI --> CTRL
+CTRL --> AUTH
+CTRL --> AUTHZ
+CTRL --> RSV
+CTRL --> ASV
+CTRL --> RPT
+CTRL --> ADM
+RSV --> STP
+RSV --> AUD
+RSV --> NSV
+ASV --> AUD
+ASV --> NSV
+ADM --> AUD
+AUTH --> AUD
+RSV --> REPO
+ASV --> REPO
+RPT --> REPO
+ADM --> REPO
+AUTH --> REPO
+AUD --> REPO
+NSV --> REPO
+RSV --> ASA
+REPO --> DB : SQL
+ASA --> FS
+NSV --> MAIL : SMTP
+AUTH ..> SIS : future eligibility check
+
+@enduml

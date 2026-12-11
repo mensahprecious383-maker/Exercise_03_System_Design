@@ -1,0 +1,70 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 90
+actor "System User" as USR
+actor "Student" as ST
+actor "Departmental\nOfficer" as DO
+actor "Departmental\nSupervisor" as SU
+actor "System\nAdministrator" as SA
+actor "Auditor" as AU
+actor "University\nEmail Service\n<<external system>>" as EM
+rectangle "Student Service Management System (SSMS)" {
+  usecase "UC-01\nRegister Student Account" as UC01
+  usecase "UC-02\nLog In" as UC02
+  usecase "UC-03\nSubmit Service Request" as UC03
+  usecase "UC-04\nUpload Supporting\nDocuments" as UC04
+  usecase "UC-05\nTrack Service Request" as UC05
+  usecase "UC-06\nView Assigned Requests" as UC06
+  usecase "UC-07\nUpdate Request Status" as UC07
+  usecase "UC-08\nResolve Service Request" as UC08
+  usecase "UC-19\nSend Notification" as UC19
+  usecase "UC-09\nAssign Service Request" as UC09
+  usecase "UC-10\nReassign or Forward\nRequest" as UC10
+  usecase "UC-11\nMonitor Departmental\nPerformance" as UC11
+  usecase "UC-12\nGenerate Reports" as UC12
+  usecase "UC-13\nExport Report" as UC13
+  usecase "UC-14\nManage User Accounts" as UC14
+  usecase "UC-15\nManage Departments" as UC15
+  usecase "UC-16\nManage Service\nCategories" as UC16
+  usecase "UC-17\nView Audit Log" as UC17
+  usecase "UC-18\nRecord Audit Entry" as UC18
+}
+USR <|-- ST
+USR <|-- DO
+USR <|-- SU
+USR <|-- SA
+USR <|-- AU
+USR -- UC02
+ST -- UC01
+ST -- UC03
+ST -- UC05
+DO -- UC06
+DO -- UC07
+DO -- UC08
+SU -- UC09
+SU -- UC10
+SU -- UC11
+SU -- UC12
+SA -- UC14
+SA -- UC15
+SA -- UC16
+SA -- UC17
+AU -- UC17
+UC19 -- EM
+UC04 .> UC03 : <<extend>>
+UC19 .> UC07 : <<extend>>
+UC19 .> UC08 : <<extend>>
+UC13 .> UC12 : <<extend>>
+UC03 ..> UC18 : <<include>>
+UC07 ..> UC18 : <<include>>
+UC08 ..> UC18 : <<include>>
+UC09 ..> UC18 : <<include>>
+UC10 ..> UC18 : <<include>>
+
+@enduml

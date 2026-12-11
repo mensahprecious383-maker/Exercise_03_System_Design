@@ -1,0 +1,58 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+title Activity 2: Service request assignment and resolution
+|System|
+start
+:New request appears in the department queue;
+|Supervisor|
+:Review the request and officer workload;
+if (Request belongs to this department?) then ([no])
+  :Forward to another department with a reason;
+  |System|
+  :Move request to the other department queue;
+  :Record audit entry;
+  stop
+else ([yes])
+endif
+|Supervisor|
+:Select an officer and assign the request;
+|System|
+:Record assignment and audit entry;
+:Set status to Assigned and notify officer;
+|Departmental Officer|
+repeat
+  :Investigate the request;
+  if (Information needed from student?) then ([yes])
+    :Set Awaiting Student and send a question;
+    |Student|
+    :Provide the information;
+    |System|
+    :Set status back to In Progress;
+    |Departmental Officer|
+  else ([no])
+    :Prepare the resolution;
+  endif
+repeat while (Still unresolved?) is ([yes]) not ([no])
+:Enter outcome and resolution note;
+|System|
+:Set status to Resolved;
+:Record status history and audit entry;
+:Notify student;
+|Student|
+if (Replies within 48 hours?) then ([yes])
+  |System|
+  :Set status back to In Progress;
+  |Departmental Officer|
+  :Continue work on the request;
+else ([no])
+  |Departmental Officer|
+  :Close the request;
+endif
+|System|
+:Record closure in the audit log;
+stop
+
+@enduml

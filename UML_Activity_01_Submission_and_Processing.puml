@@ -1,0 +1,55 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+title Activity 1: Service request submission and processing
+|Student|
+start
+:Open SSMS and log in;
+|System|
+if (Credentials valid and account active?) then ([yes])
+else ([no])
+  :Show a general error message;
+  :Count the failed attempt;
+  if (5 failed attempts?) then ([yes])
+    :Lock the account for 15 minutes;
+  endif
+  stop
+endif
+repeat
+  |Student|
+  :Choose category, enter subject and description;
+  :Attach supporting files (optional);
+  |System|
+  :Validate fields and attachments;
+repeat while (Input valid?) is ([no, show errors]) not ([yes])
+:Generate unique reference number;
+:Save request with status Submitted;
+:Record audit entry;
+:Queue acknowledgement notice;
+|Student|
+:Receive reference number;
+|Departmental Officer|
+:Review request in the department queue;
+if (Category and department correct?) then ([no])
+  :Change category or forward to another department;
+endif
+:Set status to In Progress;
+if (More information needed from student?) then ([yes])
+  :Set status to Awaiting Student and ask a question;
+  |Student|
+  :Send the requested information;
+  |Departmental Officer|
+endif
+:Record outcome and set status to Resolved;
+|System|
+:Record status history and audit entry;
+:Notify student;
+|Student|
+:View the outcome;
+|Departmental Officer|
+:Close the request with outcome and closing note;
+stop
+
+@enduml

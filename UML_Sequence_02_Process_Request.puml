@@ -1,0 +1,82 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 125
+skinparam participantPadding 6
+skinparam responseMessageBelowArrow false
+title Sequence 2: Departmental officer processes a service request
+actor "Departmental\nOfficer" as Officer
+participant "Request Detail Page\n(Web UI)" as UI
+participant "RequestController" as RC
+participant "AuthService and\nAuthorizationService" as AU
+participant "RequestService" as RS
+participant "StatusTransitionPolicy" as SP
+participant "RequestRepository" as RR
+database "Database" as DB
+participant "AuditService" as AUD
+participant "NotificationService" as NS
+participant "University\nEmail Server" as EM
+Officer -> UI : open an assigned request
+activate UI
+UI -> RC : GET /requests/{reference}
+activate RC
+RC -> AU : validateSession, checkPermission(VIEW_DEPT_REQUEST, department)
+AU --> RC : allowed or denied
+alt denied (failed authentication or other department)
+  RC --> UI : 401 or 403
+  UI --> Officer : access denied, login page if session ended
+else allowed
+  RC -> RS : getRequest(reference, officerId)
+  activate RS
+  RS -> RR : findByReference(reference)
+  RR -> DB : SELECT request, history, updates, attachments
+  DB --> RR : rows
+  RR --> RS : request
+  RS --> RC : request details
+  deactivate RS
+  RC --> UI : 200 page
+  UI --> Officer : show details, history and attachments
+  Officer -> UI : choose new status, write reply, press Save
+  UI -> RC : POST /requests/{reference}/status
+  RC -> AU : validateSession, checkPermission(UPDATE_STATUS)
+  AU --> RC : allowed
+  RC -> RS : changeStatus(reference, newStatus, reply, outcome, officerId)
+  activate RS
+  RS -> SP : isAllowed(currentStatus, newStatus, role)
+  SP --> RS : true or false
+  alt change not allowed (invalid status move)
+    RS --> RC : TransitionRejected
+    RC --> UI : 409 with message
+    UI --> Officer : show allowed next statuses
+  else Resolved or Closed without outcome and note
+    RS --> RC : ValidationError
+    RC --> UI : 422
+    UI --> Officer : ask for outcome and closing note
+  else valid change
+    RS -> RR : update status, insert status_history and request_update
+    RR -> DB : BEGIN, UPDATE, INSERT, INSERT, COMMIT
+    DB --> RR : ok
+    RR --> RS : saved
+    RS -> AUD : record(STATUS_CHANGED, old, new)
+    RS -> NS : queue notice to student (asynchronous)
+    RS --> RC : updated request
+    RC --> UI : 200
+    UI --> Officer : show new status
+    NS -> EM : send email (reference and new status)
+    alt email server unavailable
+      EM --> NS : error
+      NS -> NS : mark FAILED, schedule retry
+    else email sent
+      EM --> NS : accepted
+      NS -> NS : mark SENT
+    end
+  end
+  deactivate RS
+end
+deactivate RC
+deactivate UI
+
+@enduml

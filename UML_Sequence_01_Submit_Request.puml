@@ -1,0 +1,83 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 125
+skinparam participantPadding 6
+skinparam responseMessageBelowArrow false
+title Sequence 1: Student submits a service request
+actor Student
+participant "Request Form\n(Web UI)" as UI
+participant "RequestController" as RC
+participant "AuthService" as AU
+participant "RequestService" as RS
+participant "ReferenceGenerator" as RG
+participant "AttachmentStore" as AS
+participant "RequestRepository" as RR
+database "Database" as DB
+participant "AuditService" as AUD
+participant "NotificationService" as NS
+Student -> UI : fill in category, subject, description,\noptional files, then press Submit
+activate UI
+UI -> UI : client-side checks (required fields, file type and size)
+UI -> RC : POST /requests (form data, files, session cookie)
+activate RC
+RC -> AU : validateSession(token), checkPermission(SUBMIT_REQUEST)
+activate AU
+AU --> RC : userId, role
+deactivate AU
+alt session invalid or expired, or role is not Student
+  RC --> UI : 401 or 403
+  UI --> Student : show login page
+else authenticated and enrolled Student
+  RC -> RS : submitRequest(userId, form)
+  activate RS
+  RS -> RS : validate fields, lengths and attachments (FR-02, BR-08)
+  alt validation fails (invalid input)
+    RS --> RC : ValidationError(field list)
+    RC --> UI : 422 with field messages
+    UI --> Student : highlight the invalid fields, keep the entered data
+  else input is valid
+    RS -> RG : nextReference()
+    activate RG
+    RG -> DB : next value of reference sequence
+    DB --> RG : n
+    RG --> RS : SSMS-2026-000123
+    deactivate RG
+    opt files attached
+      RS -> AS : store(files)
+      activate AS
+      AS --> RS : stored file names
+      deactivate AS
+    end
+    RS -> RR : saveRequest(request, status = Submitted, attachments)
+    activate RR
+    RR -> DB : BEGIN, INSERT service_requests, status_history, attachments, COMMIT
+    alt database error (unsuccessful submission)
+      DB --> RR : error, transaction rolled back
+      RR --> RS : SaveFailed
+      deactivate RR
+      RS -> AS : delete stored files
+      RS --> RC : SubmissionFailed
+      RC --> UI : 500 try again later
+      UI --> Student : show error, nothing was saved
+    else saved
+      DB --> RR : ok
+      RR --> RS : saved request
+      deactivate RR
+      RS -> AUD : record(REQUEST_SUBMITTED, requestId)
+      RS -> NS : queue acknowledgement (asynchronous)
+      RS --> RC : referenceNo
+      RC --> UI : 201 Created
+      UI --> Student : show confirmation and reference number
+    end
+  end
+  deactivate RS
+end
+deactivate RC
+deactivate UI
+
+@enduml

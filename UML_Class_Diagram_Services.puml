@@ -1,0 +1,100 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide empty members
+class RequestController {
+  + submit()
+  + view()
+  + changeStatus()
+  + assign()
+}
+class AuthService {
+  + login()
+  + validateSession()
+  + lockAccount()
+}
+class AuthorizationService {
+  + checkPermission(userId, permission, deptId) : Boolean
+}
+class RequestService {
+  + submitRequest()
+  + getRequest()
+  + changeStatus()
+  + forwardRequest()
+  + closeRequest()
+}
+class AssignmentService {
+  + assign()
+  + reassign()
+}
+class StatusTransitionPolicy {
+  + isAllowed(from, to, role) : Boolean
+}
+class ReferenceGenerator {
+  + nextReference() : String
+}
+class NotificationService {
+  + notifyStatusChange()
+  + retryFailed()
+}
+class AuditService {
+  + record(action, entity, oldValue, newValue)
+}
+class ReportService {
+  + summaryByStatus()
+  + averageResolutionTime()
+  + exportCsv()
+}
+class AdminService {
+  + createAccount()
+  + manageDepartment()
+  + manageCategory()
+}
+class RequestRepository {
+  + save()
+  + findByReference()
+  + findByStudent()
+  + findByDepartment()
+}
+class UserRepository {
+  + findByEmail()
+  + save()
+}
+class AuditRepository {
+  + insert()
+  + find()
+}
+class AttachmentStore {
+  + store(file)
+  + load(name)
+}
+class EmailGateway {
+  + sendEmail(to, subject, body)
+}
+RequestController ..> AuthService
+RequestController ..> AuthorizationService
+RequestController ..> RequestService
+RequestController ..> AssignmentService
+RequestController ..> ReportService
+RequestController ..> AdminService
+RequestService ..> StatusTransitionPolicy
+RequestService ..> ReferenceGenerator
+RequestService ..> RequestRepository
+RequestService ..> AttachmentStore
+RequestService ..> AuditService
+RequestService ..> NotificationService
+AssignmentService ..> RequestRepository
+AssignmentService ..> AuditService
+AssignmentService ..> NotificationService
+AuthService ..> UserRepository
+AuthService ..> AuditService
+AdminService ..> UserRepository
+AdminService ..> AuditService
+ReportService ..> RequestRepository
+AuditService ..> AuditRepository
+NotificationService ..> EmailGateway
+
+@enduml

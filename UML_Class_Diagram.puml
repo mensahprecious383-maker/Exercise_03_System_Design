@@ -1,0 +1,169 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 45
+hide empty members
+abstract class User {
+  - userId : Long
+  - email : String
+  - fullName : String
+  - passwordHash : String
+  - role : Role
+  - accountStatus : AccountStatus
+  - failedLoginCount : Integer
+  - lockedUntil : DateTime
+  - createdAt : DateTime
+  + login(email : String, password : String) : Session
+  + logout() : void
+  + changePassword(oldPwd : String, newPwd : String) : Boolean
+}
+class Student {
+  - studentNumber : String
+  - programme : String
+  - level : Integer
+  - enrolmentStatus : EnrolmentStatus
+  + submitRequest(form : RequestForm) : ServiceRequest
+  + trackRequest(referenceNo : String) : ServiceRequest
+  + viewMyRequests() : List<ServiceRequest>
+}
+class DepartmentalOfficer {
+  - staffNumber : String
+  + viewAssignedRequests() : List<ServiceRequest>
+  + updateStatus(req : ServiceRequest, status : RequestStatus) : void
+  + addReply(req : ServiceRequest, text : String) : void
+  + resolveRequest(req : ServiceRequest, outcome : String) : void
+}
+class Supervisor {
+  - staffNumber : String
+  + assignRequest(req : ServiceRequest, officer : DepartmentalOfficer) : void
+  + reassignRequest(req : ServiceRequest, officer : DepartmentalOfficer, reason : String) : void
+  + monitorPerformance(period : DateRange) : PerformanceSummary
+  + generateReport(period : DateRange) : Report
+}
+class SystemAdministrator {
+  + createAccount(data : AccountData) : User
+  + deactivateAccount(userId : Long) : void
+  + manageDepartment(data : DepartmentData) : Department
+  + manageCategory(data : CategoryData) : ServiceCategory
+}
+class Auditor {
+  + viewAuditLog(filter : AuditFilter) : List<AuditLog>
+}
+class Department {
+  - departmentId : Integer
+  - name : String
+  - code : String
+  - contactEmail : String
+  - isActive : Boolean
+}
+class ServiceCategory {
+  - categoryId : Integer
+  - name : String
+  - description : String
+  - targetWorkingDays : Integer
+  - isActive : Boolean
+}
+class ServiceRequest {
+  - requestId : Long
+  - referenceNo : String
+  - subject : String
+  - description : String
+  - submittedAt : DateTime
+  - dueAt : DateTime
+  - resolvedAt : DateTime
+  - closedAt : DateTime
+  - outcome : String
+  - closingNote : String
+  + changeStatus(to : RequestStatus, by : User, note : String) : void
+  + assignTo(officer : DepartmentalOfficer, by : Supervisor) : void
+  + forwardTo(dept : Department, reason : String) : void
+  + addAttachment(file : Attachment) : void
+  + close(outcome : String, note : String) : void
+  + isOverdue() : Boolean
+}
+class RequestStatus {
+  - statusId : Integer
+  - name : String
+  - isTerminal : Boolean
+  + canChangeTo(next : RequestStatus, role : Role) : Boolean
+}
+class StatusHistory {
+  - historyId : Long
+  - changedAt : DateTime
+  - note : String
+}
+class RequestAssignment {
+  - assignmentId : Long
+  - assignedAt : DateTime
+  - endedAt : DateTime
+  - reason : String
+}
+class RequestUpdate {
+  - updateId : Long
+  - updateType : UpdateType
+  - body : String
+  - createdAt : DateTime
+}
+class Attachment {
+  - attachmentId : Long
+  - originalName : String
+  - storedName : String
+  - mimeType : String
+  - sizeBytes : Integer
+  - uploadedAt : DateTime
+  + isAllowed() : Boolean
+}
+class Notification {
+  - notificationId : Long
+  - channel : Channel
+  - message : String
+  - deliveryStatus : DeliveryStatus
+  - retryCount : Integer
+  - createdAt : DateTime
+  - sentAt : DateTime
+  + send() : void
+  + markRead() : void
+}
+class AuditLog {
+  - auditId : Long
+  - action : String
+  - entityType : String
+  - entityId : Long
+  - oldValue : String
+  - newValue : String
+  - ipAddress : String
+  - createdAt : DateTime
+}
+User <|-- Student
+User <|-- DepartmentalOfficer
+User <|-- Supervisor
+User <|-- SystemAdministrator
+User <|-- Auditor
+Department "1" o-- "0..*" DepartmentalOfficer : employs
+Department "1" o-- "1..*" Supervisor : supervised by
+Department "1" o-- "0..*" ServiceCategory : offers
+Student "1" -- "0..*" ServiceRequest : submits
+ServiceRequest "0..*" -- "1" ServiceCategory : classified as
+ServiceRequest "0..*" -- "1" Department : handled by
+ServiceRequest "0..*" -- "1" RequestStatus : current status
+ServiceRequest "1" *-- "0..*" Attachment : has
+ServiceRequest "1" *-- "1..*" StatusHistory : history
+ServiceRequest "1" *-- "0..*" RequestAssignment : assignments
+ServiceRequest "1" *-- "0..*" RequestUpdate : replies and notes
+StatusHistory "0..*" -- "1" RequestStatus : to status
+StatusHistory "0..*" -- "1" User : changed by
+RequestAssignment "0..*" -- "1" DepartmentalOfficer : assigned to
+RequestAssignment "0..*" -- "1" Supervisor : assigned by
+RequestUpdate "0..*" -- "1" User : author
+Attachment "0..*" -- "1" User : uploaded by
+Notification "0..*" -- "1" User : recipient
+Notification "0..*" -- "0..1" ServiceRequest : about
+AuditLog "0..*" -- "0..1" User : actor
+ServiceRequest ..> AuditLog : <<creates>>
+ServiceRequest ..> Notification : <<triggers>>
+
+@enduml
